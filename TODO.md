@@ -1,6 +1,8 @@
 # Vite + Hono + React 移行 TODO
 
-## ✅ 完了済み（フェーズ0.1）
+## ✅ 完了済み
+
+### フェーズ0.1: プロジェクトセットアップ
 
 - [x] Cloudflare認証確認（アカウント: 2026pmstudy@gmail.com）
 - [x] React Router + Hono + Vite テンプレート取得
@@ -10,6 +12,13 @@
 - [x] Gitリポジトリ初期化
 - [x] リモートリポジトリ設定（git@github.com:mota10025/ai-tool.git）
 - [x] `vite-hono-react` ブランチ作成・プッシュ
+
+### フェーズ0.2: ドキュメント移植
+
+- [x] 既存ドキュメントを新プロジェクトにコピー
+- [x] CLAUDE.mdをコピー
+- [x] README.mdを更新（Vite + Hono + React用に）
+- [x] TODO.mdを統合
 
 ## 📍 現在の状態
 
@@ -22,16 +31,6 @@
 ---
 
 ## 🚀 次のタスク（優先順位順）
-
-### フェーズ0.2: ドキュメント移植
-
-- [ ] 既存ドキュメントを新プロジェクトにコピー
-  ```bash
-  cp -r /Users/miwatakayoshi-m4/マイドライブ/個人/フリーランス/まっちゃんと/プログラム/ai-tool/gpts-directory/docs ~/projects/gpts-directory-v2/
-  ```
-- [ ] CLAUDE.mdをコピー
-- [ ] README.mdを更新（Vite + Hono + React用に）
-- [ ] TODO.mdを統合（このファイルと元のdocs/TODO.mdをマージ）
 
 ### フェーズ0.3: データベース設計（Cloudflare D1）
 
@@ -138,6 +137,11 @@
 
 ### 元のプロジェクト（参照用）
 `/Users/miwatakayoshi-m4/マイドライブ/個人/フリーランス/まっちゃんと/プログラム/ai-tool/gpts-directory`
+
+**重要なドキュメント:**
+- [元プロジェクトのTODO](./docs/TODO.md) - Next.jsプロジェクトのタスク管理（参考用）
+- [SYSTEM_DESIGN.md](./docs/SYSTEM_DESIGN.md) - データベーススキーマ、API設計
+- [UI_SPEC.md](./docs/UI_SPEC.md) - UI仕様、ワイヤーフレーム
 
 ### 技術スタック
 - React 19.0.0
