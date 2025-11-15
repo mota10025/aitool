@@ -1,10 +1,27 @@
 import { Hono } from "hono";
+import { cors } from "hono/cors";
 import { createRequestHandler } from "react-router";
+import type { Env } from "./types/env";
 
-const app = new Hono();
+// API Routes
+import gptsRoutes from "./routes/gpts";
+import categoriesRoutes from "./routes/categories";
 
-// Add more routes here
+const app = new Hono<{ Bindings: Env }>();
 
+// CORS設定
+app.use("/api/*", cors());
+
+// API Routes
+app.route("/api/gpts", gptsRoutes);
+app.route("/api/categories", categoriesRoutes);
+
+// Health check
+app.get("/api/health", (c) => {
+	return c.json({ status: "ok", timestamp: Date.now() });
+});
+
+// React Router handler (catch-all for frontend)
 app.get("*", (c) => {
 	const requestHandler = createRequestHandler(
 		() => import("virtual:react-router/server-build"),

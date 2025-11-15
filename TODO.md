@@ -40,6 +40,17 @@
 - [x] API型定義（api.ts）
 - [x] index.ts作成（全型のエクスポート）
 
+### フェーズ0.5: バックエンドAPI実装（Hono）- 基本API
+
+- [x] Environment型定義作成
+- [x] D1データベースユーティリティ作成
+- [x] GPTs一覧API実装（検索・ソート・ページネーション対応）
+- [x] GPTs詳細API実装
+- [x] GPTsクリック記録API実装
+- [x] カテゴリ一覧API実装
+- [x] Honoルーター設定（CORS、ヘルスチェック）
+- [x] ローカル動作確認（全API正常動作）
+
 ## 📍 現在の状態
 
 **作業ディレクトリ**: `~/projects/gpts-directory-v2`
@@ -51,22 +62,6 @@
 ---
 
 ## 🚀 次のタスク（優先順位順）
-
-### フェーズ0.5: バックエンドAPI実装（Hono）
-
-- [ ] workers/app.ts にAPI構造を追加
-- [ ] 公開API実装
-  - `workers/routes/gpts.ts` - GPTs一覧・詳細API
-  - `workers/routes/categories.ts` - カテゴリ一覧API
-  - `workers/routes/favorites.ts` - お気に入りAPI
-- [ ] 認証API実装
-  - `workers/routes/auth.ts` - Google OAuth、PIN認証
-  - セッション管理（D1 sessions テーブル）
-- [ ] 管理API実装
-  - `workers/routes/admin/gpts.ts` - GPTs管理CRUD
-  - `workers/routes/admin/categories.ts` - カテゴリ管理CRUD
-  - `workers/routes/admin/users.ts` - ユーザー管理
-  - `workers/routes/admin/analytics.ts` - 分析データ
 
 ### フェーズ0.6: フロントエンド実装（React + React Router）
 
