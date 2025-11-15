@@ -76,61 +76,63 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      {/* ヒーローセクション */}
+      {/* ヘッダーセクション - キャッチフレーズとソート */}
       <section className="bg-gradient-to-b from-primary/10 to-transparent py-8">
-        <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          <p className="text-lg font-bold text-gray-900">
-            お気に入りのGPTsを見つけて、AIをもっと便利に使いこなそう
-          </p>
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between">
+            {/* キャッチフレーズ */}
+            <p className="text-lg font-bold text-gray-900">
+              お気に入りのGPTsを見つけて、AIをもっと便利に使いこなそう
+            </p>
+
+            {/* ソートセレクト */}
+            <div className="relative">
+              <button
+                onClick={() => setIsSortOpen(!isSortOpen)}
+                className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-sm hover:bg-gray-50 transition-colors min-w-[180px] justify-between"
+              >
+                <span className="text-gray-700">{currentSortLabel}</span>
+                <svg
+                  className={`w-4 h-4 text-gray-400 transition-transform ${isSortOpen ? 'rotate-180' : ''}`}
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </button>
+
+              {isSortOpen && (
+                <>
+                  {/* 背景クリックで閉じる */}
+                  <div
+                    className="fixed inset-0 z-10"
+                    onClick={() => setIsSortOpen(false)}
+                  />
+
+                  {/* ドロップダウンメニュー */}
+                  <div className="absolute right-0 mt-2 w-full min-w-[180px] bg-white border border-gray-200 rounded-md shadow-lg z-20">
+                    {sortOptions.map((option) => (
+                      <button
+                        key={option.value}
+                        onClick={() => handleSortChange(option.value)}
+                        className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors first:rounded-t-md last:rounded-b-md ${
+                          sortBy === option.value ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-700'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* GPTsリストセクション */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        {/* ソートセレクト */}
-        <div className="mb-6 flex justify-end">
-          <div className="relative">
-            <button
-              onClick={() => setIsSortOpen(!isSortOpen)}
-              className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded-md bg-white text-sm hover:bg-gray-50 transition-colors min-w-[180px] justify-between"
-            >
-              <span className="text-gray-700">{currentSortLabel}</span>
-              <svg
-                className={`w-4 h-4 text-gray-400 transition-transform ${isSortOpen ? 'rotate-180' : ''}`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-
-            {isSortOpen && (
-              <>
-                {/* 背景クリックで閉じる */}
-                <div
-                  className="fixed inset-0 z-10"
-                  onClick={() => setIsSortOpen(false)}
-                />
-
-                {/* ドロップダウンメニュー */}
-                <div className="absolute right-0 mt-2 w-full min-w-[180px] bg-white border border-gray-200 rounded-md shadow-lg z-20">
-                  {sortOptions.map((option) => (
-                    <button
-                      key={option.value}
-                      onClick={() => handleSortChange(option.value)}
-                      className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 transition-colors first:rounded-t-md last:rounded-b-md ${
-                        sortBy === option.value ? 'bg-blue-50 text-blue-600 font-medium' : 'text-gray-700'
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
 
         {/* GPTs Grid */}
         {gpts.length > 0 ? (
