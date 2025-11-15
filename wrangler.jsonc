@@ -7,7 +7,9 @@
 	"compatibility_date": "2025-01-01",
 	"main": "./workers/app.ts",
 	"vars": {
-		"VALUE_FROM_CLOUDFLARE": "Hello from Hono/CF"
+		"VALUE_FROM_CLOUDFLARE": "Hello from Hono/CF",
+		"USE_MOCK_DATA": "true",
+		"NODE_ENV": "development"
 	},
 	"observability": {
 		"enabled": true

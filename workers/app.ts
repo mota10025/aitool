@@ -6,6 +6,7 @@ import type { Env } from "./types/env";
 // API Routes
 import gptsRoutes from "./routes/gpts";
 import categoriesRoutes from "./routes/categories";
+import authRoutes from "./routes/auth";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -15,6 +16,7 @@ app.use("/api/*", cors());
 // API Routes
 app.route("/api/gpts", gptsRoutes);
 app.route("/api/categories", categoriesRoutes);
+app.route("/api/auth", authRoutes);
 
 // Health check
 app.get("/api/health", (c) => {
