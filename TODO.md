@@ -20,6 +20,15 @@
 - [x] README.mdを更新（Vite + Hono + React用に）
 - [x] TODO.mdを統合
 
+### フェーズ0.3: データベース設計（Cloudflare D1）
+
+- [x] D1データベース作成（既存のgpts-dbを使用）
+- [x] wrangler.jsonc にdatabase_id設定
+- [x] マイグレーションディレクトリ作成
+- [x] マイグレーションファイル作成（0001_create_tables.sql - 12テーブル）
+- [x] ローカルD1でマイグレーション実行
+- [x] サンプルデータ投入（0002_seed_data.sql）
+
 ## 📍 現在の状態
 
 **作業ディレクトリ**: `~/projects/gpts-directory-v2`
@@ -31,25 +40,6 @@
 ---
 
 ## 🚀 次のタスク（優先順位順）
-
-### フェーズ0.3: データベース設計（Cloudflare D1）
-
-- [ ] D1データベース作成
-  ```bash
-  cd ~/projects/gpts-directory-v2
-  npx wrangler d1 create gpts-db
-  ```
-- [ ] wrangler.jsonc にdatabase_id設定
-- [ ] マイグレーションディレクトリ作成 `migrations/`
-- [ ] マイグレーションファイル作成
-  - `migrations/0001_create_tables.sql` - 全テーブル作成（既存のSYSTEM_DESIGN.mdを参照）
-  - 11テーブル: users, gpts, categories, favorites, clicks, reviews, admins, admin_invitations, sessions, pin_codes, banned_ips
-- [ ] ローカルD1でマイグレーション実行
-  ```bash
-  npx wrangler d1 execute gpts-db --local --file=migrations/0001_create_tables.sql
-  ```
-- [ ] サンプルデータ投入
-  - `migrations/0002_seed_data.sql`
 
 ### フェーズ0.4: 型定義作成
 
