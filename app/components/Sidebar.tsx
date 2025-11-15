@@ -1,10 +1,10 @@
 /**
  * Sidebar Component
- * 左サイドバー - カテゴリ一覧
+ * 左サイドバー - カテゴリ一覧と検索
  */
 
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, useSearchParams, useNavigate } from 'react-router';
 import type { Category } from '../types/category';
 
 // アイコンコンポーネント
@@ -22,6 +22,8 @@ const DefaultIcon = () => (
 
 export function Sidebar() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
 
@@ -42,6 +44,19 @@ export function Sidebar() {
     }
   };
 
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const params = new URLSearchParams(searchParams.toString());
+
+    if (searchQuery.trim()) {
+      params.set('search', searchQuery.trim());
+    } else {
+      params.delete('search');
+    }
+
+    navigate(`/?${params.toString()}`);
+  };
+
   const selectedCategory = searchParams.get('category');
 
   return (
@@ -56,6 +71,22 @@ export function Sidebar() {
           </div>
           <span className="text-lg font-bold text-white">GPTs Directory</span>
         </Link>
+      </div>
+
+      {/* 検索ボックス */}
+      <div className="p-4 border-b border-slate-700">
+        <form onSubmit={handleSearch} className="relative">
+          <svg className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="search"
+            placeholder="GPTsを検索..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-lg bg-slate-700 border border-slate-600 pl-10 pr-4 py-2 text-sm text-white placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+          />
+        </form>
       </div>
 
       {/* カテゴリ一覧 */}

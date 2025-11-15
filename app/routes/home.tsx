@@ -58,14 +58,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 export default function Home({ loaderData }: Route.ComponentProps) {
   const { gpts, pagination, categories, search: initialSearch, selectedCategories: initialCategories, sort: initialSort } = loaderData;
   const navigate = useNavigate();
-  const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [selectedCats, setSelectedCats] = useState<string[]>(initialCategories ? initialCategories.split(',') : []);
   const [sortBy, setSortBy] = useState(initialSort);
-
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    updateFilters();
-  };
 
   const handleCategoryToggle = (categoryId: string) => {
     const newSelectedCats = selectedCats.includes(categoryId)
@@ -80,17 +74,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
     updateFiltersWithSort(newSort);
   };
 
-  const updateFilters = () => {
-    const params = new URLSearchParams();
-    if (searchQuery) params.set('search', searchQuery);
-    if (selectedCats.length > 0) params.set('categories', selectedCats.join(','));
-    if (sortBy) params.set('sort', sortBy);
-    navigate(`/?${params.toString()}`);
-  };
-
   const updateFiltersWithCategories = (cats: string[]) => {
     const params = new URLSearchParams();
-    if (searchQuery) params.set('search', searchQuery);
+    if (initialSearch) params.set('search', initialSearch);
     if (cats.length > 0) params.set('categories', cats.join(','));
     if (sortBy) params.set('sort', sortBy);
     navigate(`/?${params.toString()}`);
@@ -98,7 +84,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
   const updateFiltersWithSort = (newSort: string) => {
     const params = new URLSearchParams();
-    if (searchQuery) params.set('search', searchQuery);
+    if (initialSearch) params.set('search', initialSearch);
     if (selectedCats.length > 0) params.set('categories', selectedCats.join(','));
     params.set('sort', newSort);
     navigate(`/?${params.toString()}`);
@@ -109,28 +95,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
       {/* ヒーローセクション */}
       <section className="bg-gradient-to-b from-primary/10 to-transparent py-8">
         <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
-          <p className="text-lg font-bold text-gray-900 mb-4">
+          <p className="text-lg font-bold text-gray-900">
             お気に入りのGPTsを見つけて、AIをもっと便利に使いこなそう
           </p>
-
-          {/* 検索バー */}
-          <form onSubmit={handleSearch} className="mx-auto max-w-2xl">
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="GPTsを検索..."
-                className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
-              />
-              <button
-                type="submit"
-                className="rounded-lg bg-blue-600 px-6 py-2 font-semibold text-white transition hover:bg-blue-700"
-              >
-                検索
-              </button>
-            </div>
-          </form>
         </div>
       </section>
 
@@ -188,7 +155,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               <div className="flex justify-center items-center gap-2 mt-8">
                 <a
                   href={`/?${new URLSearchParams({
-                    ...(searchQuery && { search: searchQuery }),
+                    ...(initialSearch && { search: initialSearch }),
                     ...(selectedCats.length > 0 && { categories: selectedCats.join(',') }),
                     sort: sortBy,
                     page: String(pagination.page - 1),
@@ -204,7 +171,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 </span>
                 <a
                   href={`/?${new URLSearchParams({
-                    ...(searchQuery && { search: searchQuery }),
+                    ...(initialSearch && { search: initialSearch }),
                     ...(selectedCats.length > 0 && { categories: selectedCats.join(',') }),
                     sort: sortBy,
                     page: String(pagination.page + 1),
@@ -221,10 +188,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         ) : (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">GPTsが見つかりませんでした</p>
-            {(searchQuery || selectedCats.length > 0) && (
+            {(initialSearch || selectedCats.length > 0) && (
               <button
                 onClick={() => {
-                  setSearchQuery('');
                   setSelectedCats([]);
                   navigate('/');
                 }}
