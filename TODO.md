@@ -29,6 +29,17 @@
 - [x] ローカルD1でマイグレーション実行
 - [x] サンプルデータ投入（0002_seed_data.sql）
 
+### フェーズ0.4: 型定義作成
+
+- [x] 型定義ディレクトリ作成 `app/types/`
+- [x] データベース型定義（database.ts）
+- [x] GPT型定義（gpt.ts）
+- [x] ユーザー型定義（user.ts）
+- [x] カテゴリ型定義（category.ts）
+- [x] 管理者型定義（admin.ts）
+- [x] API型定義（api.ts）
+- [x] index.ts作成（全型のエクスポート）
+
 ## 📍 現在の状態
 
 **作業ディレクトリ**: `~/projects/gpts-directory-v2`
@@ -40,15 +51,6 @@
 ---
 
 ## 🚀 次のタスク（優先順位順）
-
-### フェーズ0.4: 型定義作成
-
-- [ ] 型定義ディレクトリ作成 `app/types/`
-- [ ] 既存の型定義を移植
-  - `app/types/gpt.ts`
-  - `app/types/user.ts`
-  - `app/types/category.ts`
-  - `app/types/admin.ts`
 
 ### フェーズ0.5: バックエンドAPI実装（Hono）
 
