@@ -4,12 +4,15 @@
  */
 
 import { Hono } from 'hono';
+import { getCookie } from 'hono/cookie';
 import type { Env } from '../types/env';
 import { query, queryOne, calculatePagination } from '../lib/db';
+import { getUserFromSession } from '../lib/auth';
 import type { GPT, Category } from '../../app/types/database';
 import type { GPTListItem, GPTDetail, SortOption } from '../../app/types/gpt';
 
 const app = new Hono<{ Bindings: Env }>();
+const SESSION_COOKIE_NAME = 'session_token';
 
 /**
  * GET /api/gpts
@@ -153,6 +156,22 @@ app.get('/:id', async (c) => {
     [gptId]
   );
 
+  // お気に入り状態チェック
+  let is_favorited = false;
+  const sessionToken = getCookie(c, SESSION_COOKIE_NAME);
+
+  if (sessionToken) {
+    const user = await getUserFromSession(db, sessionToken);
+    if (user) {
+      const favorite = await queryOne(
+        db,
+        'SELECT id FROM favorites WHERE user_id = ? AND gpt_id = ?',
+        [user.id, gptId]
+      );
+      is_favorited = !!favorite;
+    }
+  }
+
   const gptDetail: GPTDetail = {
     id: gpt.id,
     title: gpt.title,
@@ -171,7 +190,10 @@ app.get('/:id', async (c) => {
     created_at: gpt.created_at,
   };
 
-  return c.json(gptDetail);
+  return c.json({
+    gpt: gptDetail,
+    is_favorited,
+  });
 });
 
 /**
