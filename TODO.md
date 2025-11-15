@@ -51,6 +51,14 @@
 - [x] Honoルーター設定（CORS、ヘルスチェック）
 - [x] ローカル動作確認（全API正常動作）
 
+### フェーズ0.6: フロントエンド実装（React + React Router）- 基本UI
+
+- [x] 共通レイアウトコンポーネント作成
+- [x] GPTカードコンポーネント作成
+- [x] トップページ実装（GPTs一覧表示）
+- [x] APIとの連携確認
+- [x] ローカル動作確認（5件のGPTs表示成功）
+
 ## 📍 現在の状態
 
 **作業ディレクトリ**: `~/projects/gpts-directory-v2`
@@ -62,29 +70,6 @@
 ---
 
 ## 🚀 次のタスク（優先順位順）
-
-### フェーズ0.6: フロントエンド実装（React + React Router）
-
-- [ ] shadcn/ui セットアップ
-  ```bash
-  npx shadcn@latest init
-  ```
-- [ ] 共通コンポーネント実装
-  - `app/components/Header.tsx`
-  - `app/components/Footer.tsx`
-  - `app/components/Sidebar.tsx`
-  - `app/components/GPTCard.tsx`
-- [ ] 公開ページ実装
-  - `app/routes/home.tsx` - トップページ（GPTs一覧）
-  - `app/routes/gpts.$id.tsx` - GPT詳細ページ
-  - `app/routes/mypage.tsx` - マイページ
-- [ ] 管理ページ実装
-  - `app/routes/admin.index.tsx` - ダッシュボード
-  - `app/routes/admin.gpts.tsx` - GPTs管理一覧
-  - `app/routes/admin.gpts.$id.tsx` - GPTs編集
-  - `app/routes/admin.categories.tsx` - カテゴリ管理
-  - `app/routes/admin.users.tsx` - ユーザー管理
-  - `app/routes/admin.analytics.tsx` - 分析
 
 ### フェーズ0.7: 認証機能実装
 
