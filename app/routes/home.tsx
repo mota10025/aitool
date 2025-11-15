@@ -3,12 +3,11 @@
  * トップページ - GPTs一覧表示
  */
 
-import { useState, useEffect } from 'react';
-import { Form, useNavigate } from 'react-router';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import type { Route } from "./+types/home";
 import { GPTCard } from "../components/GPTCard";
 import type { GPTListResponse } from "../types/gpt";
-import type { Category } from "../types/database";
 
 export function meta({}: Route.MetaArgs) {
   return [
@@ -24,7 +23,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   // URLからクエリパラメータを取得
   const url = new URL(request.url);
   const search = url.searchParams.get('search') || '';
-  const categories = url.searchParams.get('categories') || '';
+  const category = url.searchParams.get('category') || '';
   const sort = url.searchParams.get('sort') || 'favorites';
   const page = url.searchParams.get('page') || '1';
   const limit = url.searchParams.get('limit') || '20';
@@ -32,7 +31,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   // APIエンドポイント構築
   const apiUrl = new URL('/api/gpts', url.origin);
   if (search) apiUrl.searchParams.set('search', search);
-  if (categories) apiUrl.searchParams.set('categories', categories);
+  if (category) apiUrl.searchParams.set('categories', category);
   apiUrl.searchParams.set('sort', sort);
   apiUrl.searchParams.set('page', page);
   apiUrl.searchParams.set('limit', limit);
@@ -41,51 +40,25 @@ export async function loader({ request }: Route.LoaderArgs) {
   const gptsResponse = await fetch(apiUrl.toString());
   const gptsData: GPTListResponse = await gptsResponse.json();
 
-  // カテゴリ一覧を取得
-  const categoriesResponse = await fetch(new URL('/api/categories', url.origin));
-  const categoriesData = await categoriesResponse.json();
-
   return {
     gpts: gptsData.gpts,
     pagination: gptsData.pagination,
-    categories: categoriesData.categories || [],
     search,
-    selectedCategories: categories,
+    category,
     sort,
   };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { gpts, pagination, categories, search: initialSearch, selectedCategories: initialCategories, sort: initialSort } = loaderData;
+  const { gpts, pagination, search: initialSearch, category: initialCategory, sort: initialSort } = loaderData;
   const navigate = useNavigate();
-  const [selectedCats, setSelectedCats] = useState<string[]>(initialCategories ? initialCategories.split(',') : []);
   const [sortBy, setSortBy] = useState(initialSort);
-
-  const handleCategoryToggle = (categoryId: string) => {
-    const newSelectedCats = selectedCats.includes(categoryId)
-      ? selectedCats.filter(id => id !== categoryId)
-      : [...selectedCats, categoryId];
-    setSelectedCats(newSelectedCats);
-    updateFiltersWithCategories(newSelectedCats);
-  };
 
   const handleSortChange = (newSort: string) => {
     setSortBy(newSort);
-    updateFiltersWithSort(newSort);
-  };
-
-  const updateFiltersWithCategories = (cats: string[]) => {
     const params = new URLSearchParams();
     if (initialSearch) params.set('search', initialSearch);
-    if (cats.length > 0) params.set('categories', cats.join(','));
-    if (sortBy) params.set('sort', sortBy);
-    navigate(`/?${params.toString()}`);
-  };
-
-  const updateFiltersWithSort = (newSort: string) => {
-    const params = new URLSearchParams();
-    if (initialSearch) params.set('search', initialSearch);
-    if (selectedCats.length > 0) params.set('categories', selectedCats.join(','));
+    if (initialCategory) params.set('category', initialCategory);
     params.set('sort', newSort);
     navigate(`/?${params.toString()}`);
   };
@@ -103,28 +76,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
       {/* GPTsリストセクション */}
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        {/* フィルターとソート */}
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          {/* カテゴリフィルター */}
-          {categories.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {categories.map((category: Category) => (
-                <button
-                  key={category.id}
-                  onClick={() => handleCategoryToggle(category.id)}
-                  className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                    selectedCats.includes(category.id)
-                      ? 'bg-blue-600 text-white'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {category.name}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* ソートセレクト */}
+        {/* ソートセレクト */}
+        <div className="mb-6 flex justify-end">
           <select
             value={sortBy}
             onChange={(e) => handleSortChange(e.target.value)}
@@ -156,7 +109,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <a
                   href={`/?${new URLSearchParams({
                     ...(initialSearch && { search: initialSearch }),
-                    ...(selectedCats.length > 0 && { categories: selectedCats.join(',') }),
+                    ...(initialCategory && { category: initialCategory }),
                     sort: sortBy,
                     page: String(pagination.page - 1),
                   }).toString()}`}
@@ -172,7 +125,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
                 <a
                   href={`/?${new URLSearchParams({
                     ...(initialSearch && { search: initialSearch }),
-                    ...(selectedCats.length > 0 && { categories: selectedCats.join(',') }),
+                    ...(initialCategory && { category: initialCategory }),
                     sort: sortBy,
                     page: String(pagination.page + 1),
                   }).toString()}`}
@@ -188,12 +141,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         ) : (
           <div className="text-center py-12">
             <p className="text-gray-500 text-lg">GPTsが見つかりませんでした</p>
-            {(initialSearch || selectedCats.length > 0) && (
+            {(initialSearch || initialCategory) && (
               <button
-                onClick={() => {
-                  setSelectedCats([]);
-                  navigate('/');
-                }}
+                onClick={() => navigate('/')}
                 className="mt-4 text-blue-600 hover:underline"
               >
                 フィルターをクリア
