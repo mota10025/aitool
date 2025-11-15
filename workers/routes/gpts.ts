@@ -23,7 +23,7 @@ app.get('/', async (c) => {
 
   // クエリパラメータ取得
   const searchQuery = c.req.query('search') || '';
-  const categoryIds = c.req.query('categories')?.split(',').filter(Boolean) || [];
+  const categories = c.req.query('categories')?.split(',').filter(Boolean) || [];
   const sort = (c.req.query('sort') as SortOption) || 'favorites';
   const page = parseInt(c.req.query('page') || '1', 10);
   const limit = parseInt(c.req.query('limit') || '20', 10);
@@ -53,13 +53,14 @@ app.get('/', async (c) => {
     params.push(isPremium === 'true' ? 1 : 0);
   }
 
-  if (categoryIds.length > 0) {
-    const placeholders = categoryIds.map(() => '?').join(',');
+  if (categories.length > 0) {
+    const placeholders = categories.map(() => '?').join(',');
     conditions.push(`g.id IN (
-      SELECT gpt_id FROM gpt_categories
-      WHERE category_id IN (${placeholders})
+      SELECT gc.gpt_id FROM gpt_categories gc
+      INNER JOIN categories c ON gc.category_id = c.id
+      WHERE c.name IN (${placeholders}) AND c.is_deleted = 0
     )`);
-    params.push(...categoryIds);
+    params.push(...categories);
   }
 
   const whereClause = conditions.join(' AND ');
