@@ -8,8 +8,6 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import { Sidebar } from "./components/Sidebar";
-import { Header } from "./components/Header";
 import "./app.css";
 
 export const links: Route.LinksFunction = () => [
@@ -44,20 +42,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-	return (
-		<div className="flex h-screen">
-			{/* サイドバー（画面左端、最上部から） */}
-			<Sidebar />
-
-			{/* メインコンテンツエリア */}
-			<div className="flex flex-1 flex-col overflow-hidden">
-				<Header />
-				<main className="flex-1 overflow-y-auto bg-gray-50">
-					<Outlet />
-				</main>
-			</div>
-		</div>
-	);
+	return <Outlet />;
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {

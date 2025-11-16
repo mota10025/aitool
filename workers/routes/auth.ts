@@ -14,6 +14,7 @@ import {
   createSession,
   deleteSession,
   getUserFromSession,
+  getAdminFromSession,
   generatePinCode,
   savePinCode,
   verifyPinCode,
@@ -96,7 +97,7 @@ app.post('/pin/send', async (c) => {
     const pinCode = generatePinCode();
 
     // PINコードを保存
-    await savePinCode(db, email, pinCode);
+    await savePinCode(db, email, pinCode, c.env);
 
     // メールを送信
     await sendEmail(
@@ -106,8 +107,8 @@ app.post('/pin/send', async (c) => {
       c.env
     );
 
-    // 開発環境ではPINコードをレスポンスに含める
-    if (c.env.USE_MOCK_DATA === 'true') {
+    // 開発モードの場合はPINコードをレスポンスに含める
+    if (c.env.DEV_MODE === 'true') {
       return c.json({ success: true, pinCode });
     }
 
@@ -134,7 +135,7 @@ app.post('/pin/verify', async (c) => {
     const db = c.env.DB;
 
     // PINコードを検証
-    const isValid = await verifyPinCode(db, email, pinCode);
+    const isValid = await verifyPinCode(db, email, pinCode, c.env);
 
     if (!isValid) {
       return c.json({ error: 'Invalid or expired PIN code' }, 401);
@@ -206,6 +207,83 @@ app.get('/me', async (c) => {
   } catch (error) {
     console.error('Get user error:', error);
     return c.json({ error: 'Failed to get user' }, 500);
+  }
+});
+
+/**
+ * GET /api/auth/admin/google
+ * 管理者用Google OAuth認証開始
+ */
+app.get('/admin/google', (c) => {
+  const authUrl = getGoogleOAuthUrl(c.env, '/api/auth/admin/google/callback');
+  return c.redirect(authUrl);
+});
+
+/**
+ * GET /api/auth/admin/google/callback
+ * 管理者用Google OAuthコールバック
+ */
+app.get('/admin/google/callback', async (c) => {
+  const code = c.req.query('code');
+  console.log('[Admin OAuth] Received code:', code ? 'present' : 'missing');
+
+  if (!code) {
+    return c.redirect('/admin/login?error=no_code');
+  }
+
+  try {
+    const db = c.env.DB;
+
+    // Google トークンを取得
+    console.log('[Admin OAuth] Fetching Google tokens...');
+    const tokens = await getGoogleTokens(code, c.env, '/api/auth/admin/google/callback');
+    console.log('[Admin OAuth] Tokens received');
+
+    // IDトークンを検証してユーザー情報を取得
+    console.log('[Admin OAuth] Verifying Google token...');
+    const googleUser = await verifyGoogleToken(tokens.id_token);
+    console.log('[Admin OAuth] Google user email:', googleUser.email);
+
+    // 管理者テーブルにメールアドレスが存在するか確認
+    const { queryOne } = await import('../lib/db');
+    console.log('[Admin OAuth] Checking admin table for email:', googleUser.email);
+    const existingAdmin = await queryOne<{ id: string; email: string }>(
+      db,
+      'SELECT id, email FROM admins WHERE email = ? AND is_deleted = 0',
+      [googleUser.email]
+    );
+    console.log('[Admin OAuth] Admin found:', existingAdmin ? 'yes' : 'no');
+
+    if (!existingAdmin) {
+      console.log('[Admin OAuth] Admin not found, redirecting to error page');
+      return c.redirect('/admin/login?error=not_authorized');
+    }
+
+    // ユーザーを作成または取得（管理者もusersテーブルに存在する必要がある）
+    console.log('[Admin OAuth] Creating or finding user...');
+    const user = await findOrCreateUser(db, googleUser.email, googleUser.name);
+    console.log('[Admin OAuth] User found/created with ID:', user.id);
+
+    // セッションを作成（ユーザーIDを使用）
+    console.log('[Admin OAuth] Creating session...');
+    const sessionToken = await createSession(db, user.id);
+    console.log('[Admin OAuth] Session created');
+
+    // クッキーに保存
+    setCookie(c, SESSION_COOKIE_NAME, sessionToken, {
+      httpOnly: true,
+      secure: c.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+      maxAge: SESSION_DURATION,
+      path: '/',
+    });
+    console.log('[Admin OAuth] Cookie set, redirecting to /admin');
+
+    // 管理画面にリダイレクト
+    return c.redirect('/admin');
+  } catch (error) {
+    console.error('[Admin OAuth] Error occurred:', error);
+    return c.redirect('/admin/login?error=auth_failed');
   }
 });
 

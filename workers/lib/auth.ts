@@ -4,9 +4,14 @@
  */
 
 import type { D1Database } from '@cloudflare/workers-types';
-import type { User, Session } from '../../app/types/database';
+import type { User, Session, Admin } from '../../app/types/database';
 
 const SESSION_DURATION = 30 * 24 * 60 * 60; // 30日（秒）
+
+/**
+ * 開発モード用のPINコードストレージ（メモリ内）
+ */
+const DEV_PIN_STORAGE = new Map<string, { pinCode: string; expiresAt: number }>();
 
 /**
  * セッショントークンを生成
@@ -32,14 +37,13 @@ export async function createSession(
   userId: string
 ): Promise<string> {
   const sessionToken = generateSessionToken();
-  const sessionId = crypto.randomUUID();
   const expiresAt = Math.floor(Date.now() / 1000) + SESSION_DURATION;
 
   await db
     .prepare(
-      'INSERT INTO sessions (id, user_id, token, expires_at) VALUES (?, ?, ?, ?)'
+      'INSERT INTO sessions (id, user_id, expires_at) VALUES (?, ?, ?)'
     )
-    .bind(sessionId, userId, sessionToken, expiresAt)
+    .bind(sessionToken, userId, expiresAt)
     .run();
 
   return sessionToken;
@@ -53,7 +57,7 @@ export async function deleteSession(
   sessionToken: string
 ): Promise<void> {
   await db
-    .prepare('DELETE FROM sessions WHERE token = ?')
+    .prepare('DELETE FROM sessions WHERE id = ?')
     .bind(sessionToken)
     .run();
 }
@@ -70,7 +74,7 @@ export async function getUserFromSession(
   // セッションを取得
   const session = await db
     .prepare(
-      'SELECT * FROM sessions WHERE token = ? AND expires_at > ?'
+      'SELECT * FROM sessions WHERE id = ? AND expires_at > ?'
     )
     .bind(sessionToken, now)
     .first<Session>();
@@ -117,12 +121,18 @@ export async function getUserFromSession(
 /**
  * Google OAuthのリダイレクトURLを生成
  */
-export function getGoogleOAuthUrl(env: {
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_REDIRECT_URI?: string;
-}): string {
+export function getGoogleOAuthUrl(
+  env: {
+    GOOGLE_CLIENT_ID?: string;
+    GOOGLE_REDIRECT_URI?: string;
+  },
+  callbackPath?: string
+): string {
   const clientId = env.GOOGLE_CLIENT_ID || '';
-  const redirectUri = env.GOOGLE_REDIRECT_URI || 'http://localhost:5173/api/auth/google/callback';
+  const baseRedirectUri = env.GOOGLE_REDIRECT_URI || 'http://localhost:5173';
+  const redirectUri = callbackPath
+    ? `${baseRedirectUri.replace(/\/+$/, '')}${callbackPath}`
+    : `${baseRedirectUri}/api/auth/google/callback`;
   const scope = 'openid email profile';
 
   const params = new URLSearchParams({
@@ -146,14 +156,18 @@ export async function getGoogleTokens(
     GOOGLE_CLIENT_ID?: string;
     GOOGLE_CLIENT_SECRET?: string;
     GOOGLE_REDIRECT_URI?: string;
-  }
+  },
+  callbackPath?: string
 ): Promise<{
   access_token: string;
   id_token: string;
 }> {
   const clientId = env.GOOGLE_CLIENT_ID || '';
   const clientSecret = env.GOOGLE_CLIENT_SECRET || '';
-  const redirectUri = env.GOOGLE_REDIRECT_URI || 'http://localhost:5173/api/auth/google/callback';
+  const baseRedirectUri = env.GOOGLE_REDIRECT_URI || 'http://localhost:5173';
+  const redirectUri = callbackPath
+    ? `${baseRedirectUri.replace(/\/+$/, '')}${callbackPath}`
+    : `${baseRedirectUri}/api/auth/google/callback`;
 
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
@@ -248,10 +262,20 @@ export async function findOrCreateUser(
 export async function savePinCode(
   db: D1Database,
   email: string,
-  pinCode: string
+  pinCode: string,
+  env?: { DEV_MODE?: string }
 ): Promise<void> {
-  const pinId = crypto.randomUUID();
   const expiresAt = Math.floor(Date.now() / 1000) + 600; // 10分
+
+  // 開発モードではメモリに保存
+  if (env?.DEV_MODE === 'true') {
+    DEV_PIN_STORAGE.set(email, { pinCode, expiresAt });
+    console.log(`📝 [DEV MODE] PIN code stored in memory for ${email}: ${pinCode}`);
+    return;
+  }
+
+  // 本番モードではデータベースに保存
+  const pinId = crypto.randomUUID();
 
   // 既存のPINコードを削除
   await db
@@ -274,10 +298,44 @@ export async function savePinCode(
 export async function verifyPinCode(
   db: D1Database,
   email: string,
-  pinCode: string
+  pinCode: string,
+  env?: { DEV_MODE?: string }
 ): Promise<boolean> {
   const now = Math.floor(Date.now() / 1000);
 
+  // 開発モードではメモリから検証
+  if (env?.DEV_MODE === 'true') {
+    const stored = DEV_PIN_STORAGE.get(email);
+    console.log(`🔍 [DEV MODE] Verifying PIN for ${email}:`, {
+      provided: pinCode,
+      stored: stored?.pinCode,
+      expiresAt: stored?.expiresAt,
+      now,
+      isExpired: stored ? stored.expiresAt <= now : 'N/A'
+    });
+
+    if (!stored) {
+      console.log('❌ [DEV MODE] No PIN found in storage');
+      return false;
+    }
+
+    if (stored.expiresAt <= now) {
+      console.log('❌ [DEV MODE] PIN expired');
+      DEV_PIN_STORAGE.delete(email);
+      return false;
+    }
+
+    if (stored.pinCode !== pinCode) {
+      console.log('❌ [DEV MODE] PIN mismatch');
+      return false;
+    }
+
+    console.log('✅ [DEV MODE] PIN verified successfully');
+    DEV_PIN_STORAGE.delete(email);
+    return true;
+  }
+
+  // 本番モードではデータベースから検証
   const storedPin = await db
     .prepare(
       'SELECT * FROM pin_codes WHERE email = ? AND pin_code = ? AND expires_at > ?'
@@ -311,6 +369,50 @@ export async function isAdmin(db: D1Database, email: string): Promise<boolean> {
 }
 
 /**
+ * セッショントークンから管理者を取得
+ */
+export async function getAdminFromSession(
+  db: D1Database,
+  sessionToken: string
+): Promise<Admin | null> {
+  const now = Math.floor(Date.now() / 1000);
+
+  // セッションを取得
+  const session = await db
+    .prepare(
+      'SELECT * FROM sessions WHERE id = ? AND expires_at > ?'
+    )
+    .bind(sessionToken, now)
+    .first<Session>();
+
+  if (!session) {
+    return null;
+  }
+
+  // ユーザーを取得
+  const user = await db
+    .prepare('SELECT * FROM users WHERE id = ?')
+    .bind(session.user_id)
+    .first<User>();
+
+  if (!user) {
+    return null;
+  }
+
+  // 管理者かどうかをチェック
+  const admin = await db
+    .prepare('SELECT * FROM admins WHERE email = ? AND is_deleted = 0')
+    .bind(user.email)
+    .first<Admin>();
+
+  if (!admin) {
+    return null;
+  }
+
+  return admin;
+}
+
+/**
  * メール送信（MailChannels使用）
  */
 export async function sendEmail(
@@ -318,22 +420,21 @@ export async function sendEmail(
   subject: string,
   body: string,
   env: {
+    DEV_MODE?: string;
     MAIL_FROM_ADDRESS?: string;
     MAIL_FROM_NAME?: string;
-    USE_MOCK_DATA?: string;
   }
 ): Promise<void> {
-  // 開発環境はコンソール出力のみ
-  if (env.USE_MOCK_DATA === 'true') {
-    console.log('=== Email (Development) ===');
+  // 開発モードではコンソールに出力するだけ
+  if (env.DEV_MODE === 'true') {
+    console.log('📧 [DEV MODE] Email would be sent:');
     console.log(`To: ${to}`);
     console.log(`Subject: ${subject}`);
     console.log(`Body: ${body}`);
-    console.log('===========================');
     return;
   }
 
-  // 本番環境: MailChannelsを使用
+  // MailChannelsを使用してメール送信
   const response = await fetch('https://api.mailchannels.net/tx/v1/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

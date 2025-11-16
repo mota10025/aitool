@@ -9,7 +9,8 @@
 	"vars": {
 		"VALUE_FROM_CLOUDFLARE": "Hello from Hono/CF",
 		"USE_MOCK_DATA": "true",
-		"NODE_ENV": "development"
+		"NODE_ENV": "development",
+		"DEV_MODE": "true"
 	},
 	"observability": {
 		"enabled": true
@@ -23,6 +24,16 @@
 			"binding": "DB",
 			"database_name": "gpts-db",
 			"database_id": "1375eca7-aa77-4eb4-82fa-c0feeba5938e"
+		}
+	],
+	/**
+	 * R2 Object Storage
+	 * https://developers.cloudflare.com/r2/
+	 */
+	"r2_buckets": [
+		{
+			"binding": "IMAGES",
+			"bucket_name": "gpts-images"
 		}
 	],
 	/**

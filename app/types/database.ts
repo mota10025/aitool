@@ -92,8 +92,8 @@ export interface GPT {
   click_count: number;
   is_deleted: 0 | 1;
   deleted_at: number | null;
-  created_at: number;
-  updated_at: number;
+  created_at: number | string; // データベースからはstring(ISO)またはnumberで返される可能性がある
+  updated_at: number | string;
 }
 
 export interface GPTCategory {
